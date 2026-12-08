@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Plugin, Workspace } from 'obsidian';
 import {
 	PHASE_VERB,
@@ -51,7 +52,7 @@ export class StatusBarController {
 	) {
 		this.item = plugin.addStatusBarItem();
 		this.item.addClass('ultisync-status');
-		this.item.setAttribute('aria-label', 'UltiSync status');
+		this.item.setAttribute('aria-label', t('UltiSync status'));
 		this.item.addEventListener('click', onClick);
 
 		// Deliberately not seeded with a status here. Claiming "Synced" before
@@ -84,7 +85,7 @@ export class StatusBarController {
 			donut.style.setProperty('--ultisync-donut', String(countdownFraction(this.countdown)));
 			donut.setAttribute(
 				'aria-label',
-				`Pushing in ${Math.ceil(this.countdown.remaining / 1000)}s`,
+				t`Pushing in ${Math.ceil(this.countdown.remaining / 1000)}s`,
 			);
 		}
 
@@ -105,11 +106,11 @@ export class StatusBarController {
 	private title(): string {
 		if (this.progress) {
 			const { done, total, phase } = this.progress;
-			return `${PHASE_VERB[phase]} ${done} of ${total} file(s) — ${progressPercent(this.progress)}%`;
+			return t`${t(PHASE_VERB[phase])} ${done} of ${total} file(s) — ${progressPercent(this.progress)}%`;
 		}
 		if (this.countdown) {
-			return `Pushing in ${Math.ceil(this.countdown.remaining / 1000)}s. Editing restarts the wait.`;
+			return t`Pushing in ${Math.ceil(this.countdown.remaining / 1000)}s. Editing restarts the wait.`;
 		}
-		return this.detail ?? WORDS[this.status];
+		return this.detail ?? t(WORDS[this.status]);
 	}
 }

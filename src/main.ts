@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { Notice, Plugin, TAbstractFile, TFile } from 'obsidian';
 import { SyncManager } from './sync/SyncManager';
 import { SCHEMA_VERSION, migrate } from './sync/Migrations';
@@ -10,7 +11,7 @@ import { planFor } from './sync/SetupPlan';
 import { StatusBarController } from './ui/StatusBar';
 import { ULTISYNC_ICON, registerIcons } from './ui/icons';
 import { SYNC_PANEL_VIEW_TYPE, SyncPanelView } from './ui/SyncPanelView';
-import { SetupCheckResult, summarize } from './sync/SetupCheck';
+import { SetupCheckResult } from './sync/SetupCheck';
 import { GitHubApiError } from './github/GitHubClient';
 import {
 	ConnectionState,
@@ -50,18 +51,18 @@ function describeConnectionFailure(error: unknown): string {
 	if (error instanceof GitHubApiError) {
 		switch (error.status) {
 			case 0:
-				return 'Not connected. Check your internet connection and try again.';
+				return t('Not connected. Check your internet connection and try again.');
 			case 401:
-				return 'Bad credentials, please recheck your GitHub creds. The token may have expired or been revoked — generate a new one if so.';
+				return t('Bad credentials, please recheck your GitHub creds. The token may have expired or been revoked — generate a new one if so.');
 			case 403:
-				return 'GitHub refused the request. The token may lack Contents read/write on this repository, or the rate limit is exhausted.';
+				return t('GitHub refused the request. The token may lack Contents read/write on this repository, or the rate limit is exhausted.');
 			case 404:
-				return 'Repository or branch not found. Check the owner and repository names, and that the token can see this repository.';
+				return t('Repository or branch not found. Check the owner and repository names, and that the token can see this repository.');
 			default:
-				return `GitHub request failed (HTTP ${error.status}): ${error.message}`;
+				return t`GitHub request failed (HTTP ${error.status}): ${error.message}`;
 		}
 	}
-	return error instanceof Error ? error.message : 'Connection failed.';
+	return error instanceof Error ? error.message : t('Connection failed.');
 }
 
 /** A defaults object nobody else shares, so later edits cannot reach back. */
@@ -96,7 +97,7 @@ export default class UltiSyncPlugin extends Plugin {
 	private settingsTab!: SettingsTab;
 
 	private currentStatus: SyncStatus = 'synced';
-	private currentStatusDetail = 'Ready';
+	private currentStatusDetail = t('Ready');
 
 	// Set while a comparison is running, so a second Save or toggle cannot start
 	// an overlapping check against the same repository.
@@ -164,7 +165,7 @@ export default class UltiSyncPlugin extends Plugin {
 				}),
 		);
 
-		this.addRibbonIcon(ULTISYNC_ICON, 'UltiSync status', () => {
+		this.addRibbonIcon(ULTISYNC_ICON, t('UltiSync status'), () => {
 			void this.revealPanel();
 		});
 
@@ -236,7 +237,7 @@ export default class UltiSyncPlugin extends Plugin {
 
 		const leaf = this.app.workspace.getRightLeaf(false) ?? this.app.workspace.getLeaf(true);
 		if (!leaf) {
-			new Notice('UltiSync: could not open the status panel.');
+			new Notice(t('UltiSync: could not open the status panel.'));
 			return;
 		}
 
@@ -309,7 +310,7 @@ export default class UltiSyncPlugin extends Plugin {
 	): Promise<{ ok: boolean; message?: string }> {
 		if (!credentials.githubOwner || !credentials.githubRepo || !credentials.token) {
 			this.setConnectionState('incomplete');
-			return { ok: false, message: 'Owner, repository and token are all required.' };
+			return { ok: false, message: t('Owner, repository and token are all required.') };
 		}
 
 		this.setConnectionState('checking');
@@ -358,7 +359,7 @@ export default class UltiSyncPlugin extends Plugin {
 
 		const probe = await this.probeConnection(draft);
 		if (!probe.ok) {
-			new Notice(`UltiSync: ${probe.message}`, 12000);
+			new Notice(t`UltiSync: ${probe.message}`, 12000);
 			await this.disableSync();
 			return;
 		}
@@ -390,10 +391,10 @@ export default class UltiSyncPlugin extends Plugin {
 		// Turning it on is a promise that it will work, so prove it first.
 		const probe = await this.probeConnection();
 		if (!probe.ok) {
-			new Notice(`UltiSync: ${probe.message}`, 12000);
+			new Notice(t`UltiSync: ${probe.message}`, 12000);
 			this.settings.syncEnabled = false;
 			await this.persistEverything();
-			this.setStatus('error', probe.message ?? 'Not connected.');
+			this.setStatus('error', probe.message ?? t('Not connected.'));
 			return;
 		}
 
@@ -416,17 +417,17 @@ export default class UltiSyncPlugin extends Plugin {
 	 */
 	private async pushFromSettings(): Promise<void> {
 		if (!this.hasCredentials()) {
-			new Notice('UltiSync: enter the GitHub owner, repository and token first.');
+			new Notice(t('UltiSync: enter the GitHub owner, repository and token first.'));
 			return;
 		}
 		if (this.checkRunning || this.syncManager.isRunning()) {
-			new Notice('UltiSync: another operation is in progress. Try again when it finishes.');
+			new Notice(t('UltiSync: another operation is in progress. Try again when it finishes.'));
 			return;
 		}
 		if (this.connectionState !== 'healthy') {
 			const probe = await this.probeConnection();
 			if (!probe.ok) {
-				new Notice(`UltiSync: ${probe.message}`, 12000);
+				new Notice(t`UltiSync: ${probe.message}`, 12000);
 				return;
 			}
 		}
@@ -463,7 +464,7 @@ export default class UltiSyncPlugin extends Plugin {
 		this.restartSyncManager();
 		this.setConnectionState('incomplete');
 		this.refreshDerivedStatus();
-		new Notice('UltiSync: credentials and settings cleared. Your files were not touched.');
+		new Notice(t('UltiSync: credentials and settings cleared. Your files were not touched.'));
 	}
 
 	/**
@@ -485,7 +486,7 @@ export default class UltiSyncPlugin extends Plugin {
 		this.checkRunning = true;
 		this.setStatus(
 			'syncing',
-			'Checking vault and repo. Please do not change files while this runs.',
+			t('Checking vault and repo. Please do not change files while this runs.'),
 		);
 
 		let result: SetupCheckResult;
@@ -495,22 +496,22 @@ export default class UltiSyncPlugin extends Plugin {
 				if (progress.totalBytes > LARGE_CHECK_BYTES && !warnedLarge) {
 					warnedLarge = true;
 					new Notice(
-						`UltiSync: this vault and repository share ${formatBytes(progress.totalBytes)} of files. ` +
-							'The check will take a while. You can leave it running.',
+						t`UltiSync: this vault and repository share ${formatBytes(progress.totalBytes)} of files. ` +
+							t('The check will take a while. You can leave it running.'),
 						10000,
 					);
 				}
 				if (progress.total > 0 && progress.done % 25 === 0) {
 					this.setStatus(
 						'syncing',
-						`Checking vault and repo — ${progress.done} of ${progress.total} file(s). Please do not change files while this runs.`,
+						t`Checking vault and repo — ${progress.done} of ${progress.total} file(s). Please do not change files while this runs.`,
 					);
 				}
 			});
 		} catch (error) {
 			const message = describeConnectionFailure(error);
 			console.error('[UltiSync]', error);
-			new Notice(`UltiSync: ${message}`, 12000);
+			new Notice(t`UltiSync: ${message}`, 12000);
 			// Only GitHub's answer says anything about the connection. A check
 			// refused because something else was running says nothing.
 			if (error instanceof GitHubApiError) {
@@ -525,18 +526,18 @@ export default class UltiSyncPlugin extends Plugin {
 			this.checkRunning = false;
 		}
 
-		this.setStatus('pending', `Comparison complete: ${summarize(result)}.`);
+		this.setStatus('pending', t`Comparison complete: ${t`${result.remoteOnly.length} only on GitHub, ${result.localOnly.length} only here, ${result.conflicting.length} differing`}.`);
 
 		const modal: SetupModalOptions = options.enableSync
 			? {
-					primaryLabel: 'Start syncing',
+					primaryLabel: t('Start syncing'),
 					cancelNote:
-						'Cancelling leaves synchronization switched off. Turning Sync back on runs this check again.',
+						t('Cancelling leaves synchronization switched off. Turning Sync back on runs this check again.'),
 				}
 			: {
-					primaryLabel: 'Push',
+					primaryLabel: t('Push'),
 					cancelNote:
-						'Cancelling changes nothing. Sync stays off either way; this only links the vault and pushes it.',
+						t('Cancelling changes nothing. Sync stays off either way; this only links the vault and pushes it.'),
 				};
 
 		const outcome = await new Promise<SetupOutcome>((resolve) => {
@@ -552,10 +553,10 @@ export default class UltiSyncPlugin extends Plugin {
 	): Promise<void> {
 		if (outcome === 'cancel') {
 			if (enableSync) {
-				new Notice('UltiSync: left switched off. Turn sync on to run the check again.');
+				new Notice(t('UltiSync: left switched off. Turn sync on to run the check again.'));
 				await this.disableSync();
 			} else {
-				new Notice('UltiSync: cancelled. Nothing was changed.');
+				new Notice(t('UltiSync: cancelled. Nothing was changed.'));
 				this.refreshDerivedStatus();
 			}
 			return;
@@ -578,7 +579,7 @@ export default class UltiSyncPlugin extends Plugin {
 		// no commit until a file is pushed, and there is no file to push.
 		if (this.syncManager.needsStartingPoint() && result.relation === 'remote-empty') {
 			new Notice(
-				'UltiSync: both this vault and the repository are empty, so there is nothing to link yet. Add a note, then press push or turn sync off and on.',
+				t('UltiSync: both this vault and the repository are empty, so there is nothing to link yet. Add a note, then press push or turn sync off and on.'),
 				12000,
 			);
 		}
@@ -599,45 +600,45 @@ export default class UltiSyncPlugin extends Plugin {
 	 */
 	private refreshDerivedStatus(): void {
 		if (!this.hasCredentials()) {
-			this.setStatus('setup', 'Not set up. Open settings to connect a repository.');
+			this.setStatus('setup', t('Not set up. Open settings to connect a repository.'));
 			return;
 		}
 		if (this.connectionState === 'failed') {
-			this.setStatus('error', 'Not connected. Check the connection and your token.');
+			this.setStatus('error', t('Not connected. Check the connection and your token.'));
 			return;
 		}
 		if (!this.settings.syncEnabled) {
 			this.setStatus(
 				'off',
 				this.syncManager?.needsStartingPoint()
-					? 'Synchronization is off. Not linked to GitHub yet.'
-					: 'Synchronization is off. Push and Reset still work from settings.',
+					? t('Synchronization is off. Not linked to GitHub yet.')
+					: t('Synchronization is off. Push and Reset still work from settings.'),
 			);
 			return;
 		}
 		if (this.syncManager?.needsStartingPoint()) {
-			this.setStatus('pending', 'Waiting for a starting point. Turn Sync on to check.');
+			this.setStatus('pending', t('Waiting for a starting point. Turn Sync on to check.'));
 			return;
 		}
 
 		const conflicts = Object.keys(this.state.conflicts).length;
 		if (conflicts) {
-			this.setStatus('conflict', `${conflicts} conflict(s) need attention.`);
+			this.setStatus('conflict', t`${conflicts} conflict(s) need attention.`);
 			return;
 		}
-		this.setStatus('synced', 'Up to date.');
+		this.setStatus('synced', t('Up to date.'));
 	}
 
 	private confirmReset(): void {
 		new ConfirmModal(
 			this.app,
 			{
-				title: 'Reset all credentials and plugin settings?',
+				title: t('Reset all credentials and plugin settings?'),
 				body: [
-					'Clears the GitHub owner, repository and token, forgets every saved token, and empties the plugin\'s record of synced files, conflicts and logs.',
-					'Your notes are not touched and nothing is deleted from GitHub. You will need to re-enter the details and choose a starting point again.',
+					t('Clears the GitHub owner, repository and token, forgets every saved token, and empties the plugin\'s record of synced files, conflicts and logs.'),
+					t('Your notes are not touched and nothing is deleted from GitHub. You will need to re-enter the details and choose a starting point again.'),
 				],
-				confirmLabel: 'Proceed',
+				confirmLabel: t('Proceed'),
 			},
 			(confirmed) => {
 				if (confirmed) void this.resetEverything();
@@ -648,31 +649,31 @@ export default class UltiSyncPlugin extends Plugin {
 	private registerCommands(): void {
 		this.addCommand({
 			id: 'sync-now',
-			name: 'Sync now',
+			name: t('Sync now'),
 			callback: () => {
 				void this.syncManager.syncNow();
 			},
 		});
 		this.addCommand({
 			id: 'open-panel',
-			name: 'Open status panel',
+			name: t('Open status panel'),
 			callback: () => {
 				void this.revealPanel();
 			},
 		});
 		this.addCommand({
 			id: 'show-status',
-			name: 'Show status',
+			name: t('Show status'),
 			callback: () => this.openStatus(),
 		});
 		this.addCommand({
 			id: 'show-conflicts',
-			name: 'Show conflicts',
+			name: t('Show conflicts'),
 			callback: () => new ConflictModal(this.app, this.syncManager).open(),
 		});
 		this.addCommand({
 			id: 'open-settings',
-			name: 'Open settings',
+			name: t('Open settings'),
 			callback: () => this.openSettings(),
 		});
 	}
@@ -810,27 +811,27 @@ export default class UltiSyncPlugin extends Plugin {
 		const managed = this.managedFiles();
 
 		const confirmed = await confirmWithModal(this.app, {
-			title: 'Reset and re-pull from GitHub?',
+			title: t('Reset and re-pull from GitHub?'),
 			body: [
-				`${managed.length} file(s) matching your Pull or Push extensions will be removed and downloaded again from GitHub. Ignored paths are left alone.`,
-				"The current copies are trashed, following Obsidian's own setting for deleted files under Files and links.",
-				'A local change that was never pushed does not come back from GitHub.',
-				'GitHub itself is not modified.',
+				t`${managed.length} file(s) matching your Pull or Push extensions will be removed and downloaded again from GitHub. Ignored paths are left alone.`,
+				t("The current copies are trashed, following Obsidian's own setting for deleted files under Files and links."),
+				t('A local change that was never pushed does not come back from GitHub.'),
+				t('GitHub itself is not modified.'),
 			],
-			confirmLabel: 'Reset and re-pull',
+			confirmLabel: t('Reset and re-pull'),
 		});
 		if (!confirmed) {
-			new Notice('UltiSync: reset cancelled. Nothing was changed.');
+			new Notice(t('UltiSync: reset cancelled. Nothing was changed.'));
 			return;
 		}
 
 		if (this.checkRunning || this.syncManager.isRunning()) {
-			new Notice('UltiSync: another operation is in progress. Try again when it finishes.');
+			new Notice(t('UltiSync: another operation is in progress. Try again when it finishes.'));
 			return;
 		}
 
 		this.syncManager?.destroy();
-		this.setStatus('syncing', 'Resetting local files...');
+		this.setStatus('syncing', t('Resetting local files...'));
 
 		// Every trashed file fires a delete event. Left audible, those events
 		// marked the vault dirty and armed a push that would have carried the
@@ -849,8 +850,8 @@ export default class UltiSyncPlugin extends Plugin {
 			}
 		} catch (error) {
 			console.error('[UltiSync]', error);
-			new Notice('UltiSync: could not clear local files. Nothing was re-pulled.');
-			this.setStatus('error', 'Reset failed while clearing local files.');
+			new Notice(t('UltiSync: could not clear local files. Nothing was re-pulled.'));
+			this.setStatus('error', t('Reset failed while clearing local files.'));
 			this.restartSyncManager();
 			return;
 		} finally {
@@ -912,7 +913,7 @@ export default class UltiSyncPlugin extends Plugin {
 	private openStatus(): void {
 		const conflicts = Object.keys(this.state.conflicts).length;
 		new Notice(
-			`UltiSync: ${this.currentStatusDetail}${conflicts ? ` Conflicts: ${conflicts}.` : ''}`,
+			t`UltiSync: ${this.currentStatusDetail}${conflicts ? t` Conflicts: ${conflicts}.` : ''}`,
 		);
 	}
 }

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { App, Modal, Setting } from 'obsidian';
 
 export interface ConfirmOptions {
@@ -48,7 +49,7 @@ export class ConfirmModal extends Modal {
 				if (options.destructive ?? true) button.setDestructive();
 				else button.setCta();
 			})
-			.addButton((button) => button.setButtonText('Cancel').onClick(() => this.answer(false)));
+			.addButton((button) => button.setButtonText(t('Cancel')).onClick(() => this.answer(false)));
 	}
 
 	private renderList(paths: string[]): void {
@@ -59,7 +60,7 @@ export class ConfirmModal extends Modal {
 		if (paths.length > LIST_SHOWN) {
 			this.contentEl.createEl('p', {
 				cls: 'setting-item-description',
-				text: `...and ${paths.length - LIST_SHOWN} more.`,
+				text: t`...and ${paths.length - LIST_SHOWN} more.`,
 			});
 		}
 	}

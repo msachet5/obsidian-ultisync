@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { App, Modal, Setting } from 'obsidian';
 import { SyncManager } from '../sync/SyncManager';
 
@@ -10,7 +11,7 @@ export class ConflictModal extends Modal {
 	}
 
 	onOpen(): void {
-		this.titleEl.setText('Sync conflicts');
+		this.titleEl.setText(t('Sync conflicts'));
 		this.render();
 	}
 
@@ -25,12 +26,12 @@ export class ConflictModal extends Modal {
 
 		const conflicts = Object.values(this.syncManager.getState().conflicts);
 		if (conflicts.length === 0) {
-			contentEl.createEl('p', { text: 'No unresolved conflicts.' });
+			contentEl.createEl('p', { text: t('No unresolved conflicts.') });
 			return;
 		}
 
 		contentEl.createEl('p', {
-			text: 'The plugin has preserved the local version and created a remote conflict copy where possible. Nothing was silently overwritten.',
+			text: t('The plugin has preserved the local version and created a remote conflict copy where possible. Nothing was silently overwritten.'),
 		});
 
 		for (const conflict of conflicts) {
@@ -38,29 +39,29 @@ export class ConflictModal extends Modal {
 			container.createDiv({ cls: 'ultisync-conflict-path', text: conflict.path });
 			container.createEl('small', {
 				text: conflict.remoteExists
-					? `Remote version: ${conflict.remoteSha ?? 'unknown'}`
-					: 'Remote version was deleted.',
+					? t`Remote version: ${conflict.remoteSha ?? t('unknown')}`
+					: t('Remote version was deleted.'),
 			});
 
 			if (conflict.conflictCopyPath) {
-				container.createEl('p', { text: `Remote copy: ${conflict.conflictCopyPath}` });
+				container.createEl('p', { text: t`Remote copy: ${conflict.conflictCopyPath}` });
 			}
 
 			new Setting(container)
 				.addButton((button) =>
-					button.setButtonText('Keep local').onClick(async () => {
+					button.setButtonText(t('Keep local')).onClick(async () => {
 						await this.syncManager.keepLocal(conflict.path);
 						this.render();
 					}),
 				)
 				.addButton((button) =>
-					button.setButtonText('Keep remote').onClick(async () => {
+					button.setButtonText(t('Keep remote')).onClick(async () => {
 						await this.syncManager.keepRemote(conflict.path);
 						this.render();
 					}),
 				)
 				.addButton((button) =>
-					button.setButtonText('Clear').onClick(async () => {
+					button.setButtonText(t('Clear')).onClick(async () => {
 						await this.syncManager.clearConflict(conflict.path);
 						this.render();
 					}),

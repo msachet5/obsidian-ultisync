@@ -37,3 +37,5 @@ export class Notice {
 export async function requestUrl(): Promise<never> {
 	throw new Error('The mocked manager tests must not make HTTP requests.');
 }
+
+export function getLanguage(): string { return 'en'; }
