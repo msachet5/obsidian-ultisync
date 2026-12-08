@@ -570,7 +570,7 @@ export class SettingsTab extends PluginSettingTab {
 				name: t('Saved tokens'),
 				desc:
 					(saved.length === 1 ? t`${saved.length} token saved in this vault from earlier connection checks. ` : t`${saved.length} tokens saved in this vault from earlier connection checks. `) +
-					t('Choose one to use it, or choose t("Enter a new token") to type one below. With a saved token chosen, the field below is not used.'),
+					t('Choose one to use it, or choose "Enter a new token" to type one below. With a saved token chosen, the field below is not used.'),
 				aliases: ['saved pat', 'previous token', 'reinstall'],
 				build: (setting) => {
 					setting.settingEl.addClass('ultisync-token-row');
