@@ -11,7 +11,7 @@ import { planFor } from './sync/SetupPlan';
 import { StatusBarController } from './ui/StatusBar';
 import { ULTISYNC_ICON, registerIcons } from './ui/icons';
 import { SYNC_PANEL_VIEW_TYPE, SyncPanelView } from './ui/SyncPanelView';
-import { SetupCheckResult, summarize } from './sync/SetupCheck';
+import { SetupCheckResult } from './sync/SetupCheck';
 import { GitHubApiError } from './github/GitHubClient';
 import {
 	ConnectionState,
@@ -359,7 +359,7 @@ export default class UltiSyncPlugin extends Plugin {
 
 		const probe = await this.probeConnection(draft);
 		if (!probe.ok) {
-			new Notice(`UltiSync: ${probe.message}`, 12000);
+			new Notice(t`UltiSync: ${probe.message}`, 12000);
 			await this.disableSync();
 			return;
 		}
@@ -391,7 +391,7 @@ export default class UltiSyncPlugin extends Plugin {
 		// Turning it on is a promise that it will work, so prove it first.
 		const probe = await this.probeConnection();
 		if (!probe.ok) {
-			new Notice(`UltiSync: ${probe.message}`, 12000);
+			new Notice(t`UltiSync: ${probe.message}`, 12000);
 			this.settings.syncEnabled = false;
 			await this.persistEverything();
 			this.setStatus('error', probe.message ?? t('Not connected.'));
@@ -427,7 +427,7 @@ export default class UltiSyncPlugin extends Plugin {
 		if (this.connectionState !== 'healthy') {
 			const probe = await this.probeConnection();
 			if (!probe.ok) {
-				new Notice(`UltiSync: ${probe.message}`, 12000);
+				new Notice(t`UltiSync: ${probe.message}`, 12000);
 				return;
 			}
 		}
@@ -496,7 +496,7 @@ export default class UltiSyncPlugin extends Plugin {
 				if (progress.totalBytes > LARGE_CHECK_BYTES && !warnedLarge) {
 					warnedLarge = true;
 					new Notice(
-						`UltiSync: this vault and repository share ${formatBytes(progress.totalBytes)} of files. ` +
+						t`UltiSync: this vault and repository share ${formatBytes(progress.totalBytes)} of files. ` +
 							t('The check will take a while. You can leave it running.'),
 						10000,
 					);
@@ -511,7 +511,7 @@ export default class UltiSyncPlugin extends Plugin {
 		} catch (error) {
 			const message = describeConnectionFailure(error);
 			console.error('[UltiSync]', error);
-			new Notice(`UltiSync: ${message}`, 12000);
+			new Notice(t`UltiSync: ${message}`, 12000);
 			// Only GitHub's answer says anything about the connection. A check
 			// refused because something else was running says nothing.
 			if (error instanceof GitHubApiError) {
@@ -526,7 +526,7 @@ export default class UltiSyncPlugin extends Plugin {
 			this.checkRunning = false;
 		}
 
-		this.setStatus('pending', t`Comparison complete: ${summarize(result)}.`);
+		this.setStatus('pending', t`Comparison complete: ${t`${result.remoteOnly.length} only on GitHub, ${result.localOnly.length} only here, ${result.conflicting.length} differing`}.`);
 
 		const modal: SetupModalOptions = options.enableSync
 			? {
@@ -913,7 +913,7 @@ export default class UltiSyncPlugin extends Plugin {
 	private openStatus(): void {
 		const conflicts = Object.keys(this.state.conflicts).length;
 		new Notice(
-			`UltiSync: ${this.currentStatusDetail}${conflicts ? ` Conflicts: ${conflicts}.` : ''}`,
+			t`UltiSync: ${this.currentStatusDetail}${conflicts ? t` Conflicts: ${conflicts}.` : ''}`,
 		);
 	}
 }

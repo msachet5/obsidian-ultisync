@@ -23,6 +23,12 @@ describe('localization', () => {
 		const en = (strings: TemplateStringsArray, ...args: unknown[]) => translate('en', strings, ...args);
 		assert.equal(en`Pushing in ${5}s`, 'Pushing in 5s');
 	});
+	it('localizes sync activity and preserves file names', () => {
+		const t = (strings: TemplateStringsArray, ...args: unknown[]) => translate('zh-CN', strings, ...args);
+		assert.equal(t`Pushed ${3} change(s) to GitHub`, '已向 GitHub 上传 3 项修改');
+		assert.equal(t`Conflict in ${'笔记/{0}.md'}`, '文件冲突：笔记/{0}.md');
+		assert.equal(t`Fetching ${10} of ${74} file(s) that never arrived...`, '正在恢复 74 个缺失文件中的 10 个…');
+	});
 	it('does not lose interpolation placeholders', () => {
 		const indices = (text: string) => [...text.matchAll(/\{(\d+)\}/g)].map(match => match[1]).sort();
 		for (const [source, target] of Object.entries(zhCN)) assert.deepEqual(indices(target), indices(source), source);

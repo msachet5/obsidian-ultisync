@@ -29,15 +29,15 @@ export interface PanelHost {
 }
 
 const STATUS_COPY: Record<SyncStatus, { label: string; hint: string }> = {
-	setup: { label: t('Not set up'), hint: t('No repository connected yet.') },
-	off: { label: t('Sync is off'), hint: t('Nothing is being sent or received.') },
-	synced: { label: t('Up to date'), hint: t('Everything here matches GitHub.') },
-	pending: { label: t('Waiting to push'), hint: t('Local edits are queued for the next push.') },
-	syncing: { label: t('Synchronizing'), hint: t('Reconciling both sides.') },
-	pulling: { label: t('Pulling'), hint: t('Bringing down changes from GitHub.') },
-	pushing: { label: t('Pushing'), hint: t('Sending local changes to GitHub.') },
-	conflict: { label: t('Needs attention'), hint: t('A file changed in both places.') },
-	error: { label: t('Stopped'), hint: t('Synchronization hit a problem.') },
+	setup: { label: 'Not set up', hint: 'No repository connected yet.' },
+	off: { label: 'Sync is off', hint: 'Nothing is being sent or received.' },
+	synced: { label: 'Up to date', hint: 'Everything here matches GitHub.' },
+	pending: { label: 'Waiting to push', hint: 'Local edits are queued for the next push.' },
+	syncing: { label: 'Synchronizing', hint: 'Reconciling both sides.' },
+	pulling: { label: 'Pulling', hint: 'Bringing down changes from GitHub.' },
+	pushing: { label: 'Pushing', hint: 'Sending local changes to GitHub.' },
+	conflict: { label: 'Needs attention', hint: 'A file changed in both places.' },
+	error: { label: 'Stopped', hint: 'Synchronization hit a problem.' },
 };
 
 const ACTIVITY_ICON: Record<ActivityKind, string> = {
@@ -126,7 +126,7 @@ export class SyncPanelView extends ItemView {
 		const card = root.createDiv({ cls: `ghs-card ghs-status ghs-${status}` });
 		const heading = card.createDiv({ cls: 'ghs-status-heading' });
 		heading.createSpan({ cls: 'ghs-dot' });
-		heading.createSpan({ cls: 'ghs-status-label', text: copy.label });
+		heading.createSpan({ cls: 'ghs-status-label', text: t(copy.label) });
 		this.donutEl = heading.createSpan({ cls: 'ultisync-donut' });
 
 		// Settings belong beside the state they change, not in a row of their
@@ -136,7 +136,7 @@ export class SyncPanelView extends ItemView {
 		gear.setAttribute('aria-label', t('Open UltiSync settings'));
 		gear.setAttribute('title', t('Open UltiSync settings'));
 		gear.addEventListener('click', () => this.host.openSettings());
-		card.createDiv({ cls: 'ghs-status-detail', text: detail || copy.hint });
+		card.createDiv({ cls: 'ghs-status-detail', text: detail || t(copy.hint) });
 
 		// A first pull of a large vault is minutes of apparently nothing. The
 		// bar is the difference between waiting and wondering whether it hung.

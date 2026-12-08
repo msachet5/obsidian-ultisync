@@ -63,8 +63,8 @@ const NEW_TOKEN = 'new';
 type Action = 'push' | 'reset';
 
 const ACTION_LABEL: Record<Action, { idle: string; busy: string }> = {
-	push: { idle: t('Push'), busy: t('Pushing') },
-	reset: { idle: t('Reset and re-pull'), busy: t('Resetting') },
+	push: { idle: 'Push', busy: 'Pushing' },
+	reset: { idle: 'Reset and re-pull', busy: 'Resetting' },
 };
 
 /** How often a working button is repainted while nothing else drives it. */
@@ -104,14 +104,14 @@ interface SectionSpec {
 }
 
 const PAT_STEPS = [
-	t('Open GitHub and click your profile picture, then Settings. Scroll to the bottom of the left-hand menu for Developer settings.'),
-	t('Under Personal access tokens, choose Fine-grained tokens.'),
-	t('Click Generate new token. Give it a name you will recognise later. The description is optional.'),
-	t('Set the expiry. "No expiration" keeps it working indefinitely; a shorter one is fine for testing, and you can always generate a new token afterwards.'),
-	t('Under Repository access, choose Only select repositories and pick the repository you are syncing to. Do not grant access to all repositories.'),
-	t('Open Repository permissions, find Contents, and set it to Read and write. Nothing else is needed.'),
-	t('Click Generate token, then copy the token. GitHub shows it only once.'),
-	t('Paste it into the field above and click Save.'),
+	'Open GitHub and click your profile picture, then Settings. Scroll to the bottom of the left-hand menu for Developer settings.',
+	'Under Personal access tokens, choose Fine-grained tokens.',
+	'Click Generate new token. Give it a name you will recognise later. The description is optional.',
+	'Set the expiry. "No expiration" keeps it working indefinitely; a shorter one is fine for testing, and you can always generate a new token afterwards.',
+	'Under Repository access, choose Only select repositories and pick the repository you are syncing to. Do not grant access to all repositories.',
+	'Open Repository permissions, find Contents, and set it to Read and write. Nothing else is needed.',
+	'Click Generate token, then copy the token. GitHub shows it only once.',
+	'Paste it into the field above and click Save.',
 ];
 
 const REPO_URL = 'https://github.com/msachet5/obsidian-ultisync';
@@ -296,7 +296,7 @@ export class SettingsTab extends PluginSettingTab {
 			if (!active) {
 				el.removeClass('ultisync-indeterminate');
 				el.style.removeProperty('--ultisync-fill');
-				button.setButtonText(ACTION_LABEL[action].idle);
+				button.setButtonText(t(ACTION_LABEL[action].idle));
 				continue;
 			}
 
@@ -310,7 +310,7 @@ export class SettingsTab extends PluginSettingTab {
 			} else {
 				el.addClass('ultisync-indeterminate');
 				el.style.removeProperty('--ultisync-fill');
-				button.setButtonText(`${ACTION_LABEL[action].busy}…`);
+				button.setButtonText(`${t(ACTION_LABEL[action].busy)}…`);
 			}
 		}
 	}
@@ -617,7 +617,7 @@ export class SettingsTab extends PluginSettingTab {
 
 		const list = details.createEl('ol');
 		for (const step of PAT_STEPS) {
-			list.createEl('li', { text: step });
+			list.createEl('li', { text: t(step) });
 		}
 
 		details.createEl('p', {

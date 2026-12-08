@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { App, Notice, Platform, TFile, Vault } from 'obsidian';
 import {
 	GitHubApiError,
@@ -401,7 +402,7 @@ export class SyncManager {
 	 */
 	async runSetupCheck(onProgress?: ProgressCallback): Promise<SetupCheckResult> {
 		if (this.running) {
-			throw new Error('UltiSync is busy. Try again when the current operation finishes.');
+			throw new Error(t('UltiSync is busy. Try again when the current operation finishes.'));
 		}
 		this.running = true;
 		try {
@@ -453,8 +454,8 @@ export class SyncManager {
 		}
 		const wasClean = !this.dirty;
 		this.dirty = true;
-		this.setStatus('pending', 'Local changes pending.');
-		if (wasClean) this.record('info', 'Local changes waiting to be pushed');
+		this.setStatus('pending', t('Local changes pending.'));
+		if (wasClean) this.record('info', t('Local changes waiting to be pushed'));
 		this.scheduleDebouncedPush();
 	}
 
@@ -531,7 +532,7 @@ export class SyncManager {
 	async adopt(result: SetupCheckResult, plan: SetupPlan): Promise<void> {
 		if (this.running) return;
 		this.running = true;
-		this.setStatus('syncing', 'Linking to GitHub...');
+		this.setStatus('syncing', t('Linking to GitHub...'));
 		try {
 			const github = this.getClient();
 			const ref = await github.getBranchReferenceOrNull(true);
@@ -560,7 +561,7 @@ export class SyncManager {
 			const toPull = plan.pull.filter((path) => remote.entries.has(path));
 			let pulled = 0;
 			if (toPull.length) {
-				this.setStatus('pulling', `Downloading ${toPull.length} file(s) from GitHub...`);
+				this.setStatus('pulling', t`Downloading ${toPull.length} file(s) from GitHub...`);
 				for (const path of plan.overwriteLocal) {
 					const file = this.vault.getAbstractFileByPath(path);
 					if (!(file instanceof TFile)) continue;
@@ -578,7 +579,7 @@ export class SyncManager {
 			let trashed = 0;
 			if (plan.trashLocal.length) {
 				const total = plan.trashLocal.length;
-				this.setStatus('syncing', `Moving ${total} file(s) to the trash...`);
+				this.setStatus('syncing', t`Moving ${total} file(s) to the trash...`);
 				this.setProgress({ phase: 'clear', done: 0, total });
 				for (const path of plan.trashLocal) {
 					const file = this.vault.getAbstractFileByPath(path);
@@ -610,14 +611,14 @@ export class SyncManager {
 			// above is what keeps it from re-reading the identical ones.
 			let pushed = false;
 			if (plan.push || remote.commitSha === '') {
-				this.setStatus('pushing', 'Uploading this vault...');
+				this.setStatus('pushing', t('Uploading this vault...'));
 				pushed = await this.performPush('adopt', {
 					forceOverwrite: true,
 					deletePaths: plan.deleteRemote,
 				});
 			} else {
 				this.dirty = false;
-				this.setStatus('synced', 'Linked to GitHub.');
+				this.setStatus('synced', t('Linked to GitHub.'));
 			}
 
 			// The position recorded in step 4 is the one the push built on, so
@@ -626,15 +627,15 @@ export class SyncManager {
 			const recovered = await this.verifyNow();
 
 			const parts: string[] = [];
-			if (pulled + recovered) parts.push(`downloaded ${pulled + recovered} file(s)`);
-			if (trashed) parts.push(`trashed ${trashed} file(s) here`);
-			if (pushed) parts.push('uploaded this vault');
-			if (plan.deleteRemote.length) parts.push(`removed ${plan.deleteRemote.length} file(s) from GitHub`);
-			this.record('info', parts.length ? `Linked to GitHub: ${parts.join(', ')}` : 'Linked to GitHub');
+			if (pulled + recovered) parts.push(t`downloaded ${pulled + recovered} file(s)`);
+			if (trashed) parts.push(t`trashed ${trashed} file(s) here`);
+			if (pushed) parts.push(t('uploaded this vault'));
+			if (plan.deleteRemote.length) parts.push(t`removed ${plan.deleteRemote.length} file(s) from GitHub`);
+			this.record('info', parts.length ? t`Linked to GitHub: ${parts.join(', ')}` : t('Linked to GitHub'));
 			new Notice(
 				parts.length
-					? `UltiSync: linked to GitHub — ${parts.join(', ')}.`
-					: 'UltiSync: linked to GitHub. Everything already matched.',
+					? t`UltiSync: linked to GitHub — ${parts.join(', ')}.`
+					: t('UltiSync: linked to GitHub. Everything already matched.'),
 			);
 			this.refreshUI();
 		} catch (error) {
@@ -656,7 +657,7 @@ export class SyncManager {
 			return;
 		}
 		this.running = true;
-		this.setStatus('pulling', 'Initial pull...');
+		this.setStatus('pulling', t('Initial pull...'));
 		try {
 			const github = this.getClient();
 			const ref = await github.getBranchReference();
@@ -676,11 +677,11 @@ export class SyncManager {
 
 			this.dirty = false;
 			this.setStatus(Object.keys(this.state.conflicts).length ? 'conflict' : 'synced',
-				`Initial pull complete: ${result.pulled} file(s).`);
+				t`Initial pull complete: ${result.pulled} file(s).`);
 			new Notice(
-				`UltiSync: pulled ${result.pulled} file(s).` +
+				t`UltiSync: pulled ${result.pulled} file(s).` +
 					(result.skipped
-						? ` ${result.skipped} file(s) in the repository were skipped because their type is not in your Pull extensions.`
+						? t` ${result.skipped} file(s) in the repository were skipped because their type is not in your Pull extensions.`
 						: ''),
 				result.skipped ? 12000 : undefined,
 			);
@@ -700,7 +701,7 @@ export class SyncManager {
 			return;
 		}
 		this.running = true;
-		this.setStatus('syncing', 'Synchronizing...');
+		this.setStatus('syncing', t('Synchronizing...'));
 		try {
 			await this.syncInternal();
 		} catch (error) {
@@ -718,7 +719,7 @@ export class SyncManager {
 			return;
 		}
 		this.running = true;
-		this.setStatus('pulling', 'Pulling...');
+		this.setStatus('pulling', t('Pulling...'));
 		try {
 			await this.pullInternal();
 		} catch (error) {
@@ -739,7 +740,7 @@ export class SyncManager {
 			return;
 		}
 		this.running = true;
-		this.setStatus('pushing', 'Pushing...');
+		this.setStatus('pushing', t('Pushing...'));
 		try {
 			if (!this.state.lastSyncedCommit) {
 				throw new Error(
@@ -762,7 +763,7 @@ export class SyncManager {
 			return;
 		}
 		this.running = true;
-		this.setStatus('pushing', 'Pushing...');
+		this.setStatus('pushing', t('Pushing...'));
 		try {
 			await this.pushInternal();
 		} catch (error) {
@@ -815,7 +816,7 @@ export class SyncManager {
 			await this.stateStore.save(this.state);
 			this.setStatus(
 				Object.keys(this.state.conflicts).length ? 'conflict' : 'synced',
-				'No remote changes.',
+				t('No remote changes.'),
 			);
 			return;
 		}
@@ -831,7 +832,7 @@ export class SyncManager {
 			await this.stateStore.save(this.state);
 			this.setStatus(
 				Object.keys(this.state.conflicts).length ? 'conflict' : 'synced',
-				'No remote changes.',
+				t('No remote changes.'),
 			);
 			return;
 		}
@@ -972,16 +973,16 @@ export class SyncManager {
 			userNamed: this.userNamed,
 			confirmDeletions: (paths, reason) =>
 				confirmWithModal(this.app, {
-					title: `Delete ${paths.length} file(s) from GitHub?`,
+					title: t`Delete ${paths.length} file(s) from GitHub?`,
 					body:
 						reason === 'empty-index'
 							? [
-									`You are attempting to delete ${paths.length} file(s) from GitHub.`,
-									'This vault currently reports no files at all, which usually means it has not finished loading. Cancel unless you are certain.',
+									t`You are attempting to delete ${paths.length} file(s) from GitHub.`,
+									t('This vault currently reports no files at all, which usually means it has not finished loading. Cancel unless you are certain.'),
 								]
-							: `You are attempting to delete ${paths.length} file(s) from GitHub.`,
+							: t`You are attempting to delete ${paths.length} file(s) from GitHub.`,
 					list: paths,
-					confirmLabel: 'Delete',
+					confirmLabel: t('Delete'),
 				}),
 		});
 
@@ -995,11 +996,11 @@ export class SyncManager {
 
 		if (result.oversized.length) {
 			const names = result.oversized.map(basename);
-			this.record('error', `Too large for GitHub, not sent: ${names.join(', ')}`);
+			this.record('error', t`Too large for GitHub, not sent: ${names.join(', ')}`);
 			new Notice(
-				`UltiSync: ${result.oversized.length} file(s) are past GitHub's 100 MB limit and were not sent.\n\n` +
+				t`UltiSync: ${result.oversized.length} file(s) are past GitHub's 100 MB limit and were not sent.\n\n` +
 					listForPrompt(result.oversized) +
-					'\n\nEverything else in this push went through.',
+					t('\n\nEverything else in this push went through.'),
 				15000,
 			);
 		}
@@ -1007,7 +1008,7 @@ export class SyncManager {
 		if (result.largeFiles.length) {
 			this.record(
 				'info',
-				`${result.largeFiles.length} file(s) over ${megabytes(
+				t`${result.largeFiles.length} file(s) over ${megabytes(
 					LARGE_FILE_WARN_BYTES,
 				)} pushed: ${result.largeFiles.map(basename).join(', ')}`,
 			);
@@ -1015,17 +1016,17 @@ export class SyncManager {
 
 		if (result.withheldDeletions.length) {
 			const held = result.withheldDeletions.length;
-			this.record('info', `${held} deletion(s) cancelled`);
-			new Notice(`UltiSync: kept ${held} file(s) on GitHub. Nothing was deleted.`);
+			this.record('info', t`${held} deletion(s) cancelled`);
+			new Notice(t`UltiSync: kept ${held} file(s) on GitHub. Nothing was deleted.`);
 		}
 
 		if (result.deletedPaths.length) {
-			this.record('push', `Removed ${result.deletedPaths.length} file(s) from GitHub`);
+			this.record('push', t`Removed ${result.deletedPaths.length} file(s) from GitHub`);
 		}
 
 		if (result.pushed && result.commitSha) {
 			this.state.lastSuccessfulPush = new Date().toISOString();
-			this.record('push', `Pushed ${result.changedCount} change(s) to GitHub`);
+			this.record('push', t`Pushed ${result.changedCount} change(s) to GitHub`);
 
 			// Only advance the synced position when the push started from the
 			// commit this vault already knew about. Otherwise the next pull has to
@@ -1064,10 +1065,10 @@ export class SyncManager {
 		this.setStatus(
 			conflictCount ? 'conflict' : 'synced',
 			conflictCount
-				? `${conflictCount} conflict(s) need attention.`
+				? t`${conflictCount} conflict(s) need attention.`
 				: result.pushed
-					? `Pushed ${result.changedCount} change(s).`
-					: 'Nothing to push.',
+					? t`Pushed ${result.changedCount} change(s).`
+					: t('Nothing to push.'),
 		);
 		this.refreshUI();
 
@@ -1123,7 +1124,7 @@ export class SyncManager {
 			if (error instanceof LocalFileChangedError) return false;
 			throw error;
 		}
-		this.record('merge', `Merged remote edits into ${basename(path)}`);
+		this.record('merge', t`Merged remote edits into ${basename(path)}`);
 
 		this.state.trackedFiles[path] = {
 			localHash: await sha256(outcome.theirBytes),
@@ -1160,8 +1161,8 @@ export class SyncManager {
 		declaredRenames: Map<string, string> = new Map(),
 	): Promise<void> {
 		const localChangeVersion = this.localChangeVersion;
-		this.setStatus('pulling', 'Inspecting remote changes...');
-		this.record('info', 'New changes on GitHub');
+		this.setStatus('pulling', t('Inspecting remote changes...'));
+		this.record('info', t('New changes on GitHub'));
 
 		const remoteCommit = await github.getCommit(remoteHeadSha);
 		const remote = await github.readTreeSnapshot(remoteHeadSha, remoteCommit.tree.sha);
@@ -1202,7 +1203,7 @@ export class SyncManager {
 		const deletionsTrustworthy = allowDeletions && relation === 'ahead';
 		if (allowDeletions && remoteDeleted.size && !deletionsTrustworthy) {
 			new Notice(
-				`UltiSync: the remote has diverged from this vault, so ${remoteDeleted.size} deletion(s) were not applied.`,
+				t`UltiSync: the remote has diverged from this vault, so ${remoteDeleted.size} deletion(s) were not applied.`,
 			);
 		}
 
@@ -1273,7 +1274,7 @@ export class SyncManager {
 			carriedForward++;
 		}
 		if (carriedForward) {
-			this.record('info', `${carriedForward} remote deletion(s) not applied yet`);
+			this.record('info', t`${carriedForward} remote deletion(s) not applied yet`);
 		}
 
 		const now = new Date().toISOString();
@@ -1293,16 +1294,16 @@ export class SyncManager {
 		this.setStatus(
 			Object.keys(this.state.conflicts).length ? 'conflict' : 'synced',
 			renamed
-				? `Pulled ${pullResult.pulled} file(s), moved ${renamed}.`
-				: `Pulled ${pullResult.pulled} file(s).`,
+				? t`Pulled ${pullResult.pulled} file(s), moved ${renamed}.`
+				: t`Pulled ${pullResult.pulled} file(s).`,
 		);
 
 		if (pullResult.pulled || renamed || pullResult.deletedPaths.size) {
 			const parts: string[] = [];
-			if (pullResult.pulled) parts.push(`${pullResult.pulled} file(s)`);
-			if (renamed) parts.push(`${renamed} renamed`);
-			if (pullResult.deletedPaths.size) parts.push(`${pullResult.deletedPaths.size} removed`);
-			this.record('pull', `Pulled ${parts.join(', ')}`);
+			if (pullResult.pulled) parts.push(t`${pullResult.pulled} file(s)`);
+			if (renamed) parts.push(t`${renamed} renamed`);
+			if (pullResult.deletedPaths.size) parts.push(t`${pullResult.deletedPaths.size} removed`);
+			this.record('pull', t`Pulled ${parts.join(', ')}`);
 		}
 
 		this.refreshUI();
@@ -1563,9 +1564,9 @@ export class SyncManager {
 		if (recorded.length) {
 			await this.stateStore.save(this.state);
 			for (const conflict of recorded) {
-				this.record('conflict', `Conflict in ${basename(conflict.path)}`);
+				this.record('conflict', t`Conflict in ${basename(conflict.path)}`);
 			}
-			new Notice(`${recorded.length} synchronization conflict(s) detected.`);
+			new Notice(t`${recorded.length} synchronization conflict(s) detected.`);
 		}
 	}
 
@@ -1603,11 +1604,11 @@ export class SyncManager {
 		const conflict = this.state.conflicts[path];
 		if (!conflict) return;
 		if (this.running) {
-			new Notice('UltiSync is busy. Try again when the current operation finishes.');
+			new Notice(t('UltiSync is busy. Try again when the current operation finishes.'));
 			return;
 		}
 		this.running = true;
-		this.setStatus('pushing', 'Pushing...');
+		this.setStatus('pushing', t('Pushing...'));
 		try {
 			const result = await this.executePush('manual', {
 				chosenLocalPaths: new Map([[path, conflict.remoteSha]]),
@@ -1621,11 +1622,11 @@ export class SyncManager {
 				// The push reported its status while this conflict was still open.
 				this.setStatus(
 					Object.keys(this.state.conflicts).length ? 'conflict' : 'synced',
-					`Kept local version of ${path}.`,
+					t`Kept local version of ${path}.`,
 				);
 				this.refreshUI();
 			} else {
-				new Notice('UltiSync: could not send the local version. Conflict left unresolved.');
+				new Notice(t('UltiSync: could not send the local version. Conflict left unresolved.'));
 			}
 		} catch (error) {
 			this.handleError(error);
@@ -1638,7 +1639,7 @@ export class SyncManager {
 
 	async keepRemote(path: string): Promise<void> {
 		if (this.running) {
-			new Notice('UltiSync is busy. Try again when the current operation finishes.');
+			new Notice(t('UltiSync is busy. Try again when the current operation finishes.'));
 			return;
 		}
 		this.running = true;
@@ -1658,7 +1659,7 @@ export class SyncManager {
 			const remote = await github.readTreeSnapshot(ref.object.sha, commit.tree.sha);
 			if ((remote.entries.get(path)?.sha ?? null) !== conflict.remoteSha) {
 				await this.recordCollisions([path], remote);
-				new Notice('UltiSync: the remote version changed. Review the updated conflict.');
+				new Notice(t('UltiSync: the remote version changed. Review the updated conflict.'));
 				return;
 			}
 			const pull = this.pullManager(github);
@@ -1671,15 +1672,15 @@ export class SyncManager {
 				// file, which is worth asking about explicitly.
 				if (localFile instanceof TFile) {
 					const proceed = await confirmWithModal(this.app, {
-						title: 'Delete the local file?',
+						title: t('Delete the local file?'),
 						body: [
-							`"${path}" does not exist on GitHub.`,
-							"Keeping the remote version means deleting your local copy. It is trashed, following Obsidian's own setting for deleted files.",
+							t`"${path}" does not exist on GitHub.`,
+							t("Keeping the remote version means deleting your local copy. It is trashed, following Obsidian's own setting for deleted files."),
 						],
-						confirmLabel: 'Delete',
+						confirmLabel: t('Delete'),
 					});
 					if (!proceed) {
-						new Notice('UltiSync: kept the local file. Conflict left unresolved.');
+						new Notice(t('UltiSync: kept the local file. Conflict left unresolved.'));
 						return;
 					}
 				}
@@ -1687,7 +1688,7 @@ export class SyncManager {
 			}
 			if (result.conflicts.length || (!result.appliedPaths.has(path) && !result.deletedPaths.has(path))) {
 				await this.recordConflicts(result.conflicts, remote);
-				new Notice('UltiSync: could not apply the remote version. Conflict left unresolved.');
+				new Notice(t('UltiSync: could not apply the remote version. Conflict left unresolved.'));
 				return;
 			}
 
@@ -1700,7 +1701,7 @@ export class SyncManager {
 
 			this.setStatus(
 				Object.keys(this.state.conflicts).length ? 'conflict' : 'synced',
-				`Kept remote version of ${path}.`,
+				t`Kept remote version of ${path}.`,
 			);
 			this.refreshUI();
 		} catch (error) {
@@ -1717,7 +1718,7 @@ export class SyncManager {
 		await this.stateStore.save(this.state);
 		this.setStatus(
 			Object.keys(this.state.conflicts).length ? 'conflict' : 'synced',
-			'Conflict cleared.',
+			t('Conflict cleared.'),
 		);
 		this.refreshUI();
 	}
@@ -1821,8 +1822,8 @@ export class SyncManager {
 		this.setStatus(
 			'pulling',
 			missing.length > batch.length
-				? `Fetching ${batch.length} of ${missing.length} file(s) that never arrived...`
-				: `Fetching ${batch.length} file(s) that never arrived...`,
+				? t`Fetching ${batch.length} of ${missing.length} file(s) that never arrived...`
+				: t`Fetching ${batch.length} file(s) that never arrived...`,
 		);
 		return this.repairNeverPulled(batch);
 	}
@@ -1890,8 +1891,8 @@ export class SyncManager {
 			this.setStatus(
 				'pulling',
 				missing.length > batch.length
-					? `Fetching ${batch.length} of ${missing.length} file(s) that never arrived...`
-					: `Fetching ${batch.length} file(s) that never arrived...`,
+					? t`Fetching ${batch.length} of ${missing.length} file(s) that never arrived...`
+					: t`Fetching ${batch.length} file(s) that never arrived...`,
 			);
 			await this.repairNeverPulled(batch);
 		}
@@ -1901,7 +1902,7 @@ export class SyncManager {
 			this.debug(`deep-verify size mismatch=[${suspect.join(', ')}]`);
 			this.record(
 				'error',
-				`${suspect.length} file(s) are a different size here than on GitHub: ${suspect
+				t`${suspect.length} file(s) are a different size here than on GitHub: ${suspect
 					.slice(0, 3)
 					.map(basename)
 					.join(', ')}`,
@@ -1968,13 +1969,13 @@ export class SyncManager {
 
 		if (result.pulled) {
 			this.state.lastSuccessfulPull = new Date().toISOString();
-			this.record('pull', `Recovered ${result.pulled} file(s) that never arrived`);
+			this.record('pull', t`Recovered ${result.pulled} file(s) that never arrived`);
 		}
 		await this.stateStore.save(this.state);
 
 		this.setStatus(
 			Object.keys(this.state.conflicts).length ? 'conflict' : 'synced',
-			result.pulled ? `Recovered ${result.pulled} file(s).` : 'Nothing to recover.',
+			result.pulled ? t`Recovered ${result.pulled} file(s).` : t('Nothing to recover.'),
 		);
 		this.refreshUI();
 		return result.pulled;
@@ -2017,6 +2018,28 @@ export class SyncManager {
 			return;
 		}
 		await this.syncNow();
+	}
+
+	/** Preserve the raw error for repeat detection; localize only user-facing copy. */
+	private localizeError(message: string, error: unknown): string {
+		if (isRateLimited(error)) {
+			const prefix = 'GitHub rate limit reached. Sync resumes at ';
+			if (message.startsWith(prefix) && message.endsWith('.')) {
+				return t`GitHub rate limit reached. Sync resumes at ${message.slice(prefix.length, -1)}.`;
+			}
+		}
+		if (error instanceof GitHubApiError) {
+			switch (error.status) {
+				case 403: return t`GitHub denied the request or rate limiting is active. — ${error.message}`;
+				case 409:
+				case 422: return t`GitHub rejected the request: ${error.message}`;
+				case 401:
+				case 404:
+				case 0: return t(message);
+				default: return t`GitHub request failed (HTTP ${error.status}): ${error.message}`;
+			}
+		}
+		return t(message);
 	}
 
 	private handleError(error: unknown): void {
@@ -2067,13 +2090,14 @@ export class SyncManager {
 		}
 
 		console.error('[UltiSync]', error);
-		this.setStatus('error', message);
+		const displayMessage = this.localizeError(message, error);
+		this.setStatus('error', displayMessage);
 
 		const isRepeat = message === this.lastErrorMessage;
 		this.lastErrorMessage = message;
 		if (!isRepeat) {
-			this.record('error', message);
-			new Notice(`UltiSync: ${message}`, requiresUserAction(error) ? 15000 : undefined);
+			this.record('error', displayMessage);
+			new Notice(t`UltiSync: ${displayMessage}`, requiresUserAction(error) ? 15000 : undefined);
 		}
 		this.refreshUI();
 
@@ -2084,7 +2108,7 @@ export class SyncManager {
 		// it, so the plugin stops and says so rather than failing every five
 		// seconds until someone notices.
 		if (requiresUserAction(error)) {
-			void this.stopIfUnreachable(error, message);
+			void this.stopIfUnreachable(error, displayMessage);
 		}
 	}
 

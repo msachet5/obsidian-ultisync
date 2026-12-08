@@ -25,15 +25,15 @@ const ICONS: Record<SyncStatus, string> = {
 };
 
 const WORDS: Record<SyncStatus, string> = {
-	setup: t('UltiSync setup needed'),
-	off: t('UltiSync off'),
-	synced: t('Synced'),
-	pending: t('Pending'),
-	syncing: t('Syncing'),
-	pulling: t('Pulling'),
-	pushing: t('Pushing'),
-	conflict: t('Conflict'),
-	error: t('UltiSync not working'),
+	setup: 'UltiSync setup needed',
+	off: 'UltiSync off',
+	synced: 'Synced',
+	pending: 'Pending',
+	syncing: 'Syncing',
+	pulling: 'Pulling',
+	pushing: 'Pushing',
+	conflict: 'Conflict',
+	error: 'UltiSync not working',
 };
 
 export class StatusBarController {
@@ -111,6 +111,6 @@ export class StatusBarController {
 		if (this.countdown) {
 			return t`Pushing in ${Math.ceil(this.countdown.remaining / 1000)}s. Editing restarts the wait.`;
 		}
-		return this.detail ?? WORDS[this.status];
+		return this.detail ?? t(WORDS[this.status]);
 	}
 }
