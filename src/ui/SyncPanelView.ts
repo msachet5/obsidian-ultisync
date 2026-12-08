@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { ItemView, WorkspaceLeaf, setIcon } from 'obsidian';
 import {
 	ActivityEntry,
@@ -28,15 +29,15 @@ export interface PanelHost {
 }
 
 const STATUS_COPY: Record<SyncStatus, { label: string; hint: string }> = {
-	setup: { label: 'Not set up', hint: 'No repository connected yet.' },
-	off: { label: 'Sync is off', hint: 'Nothing is being sent or received.' },
-	synced: { label: 'Up to date', hint: 'Everything here matches GitHub.' },
-	pending: { label: 'Waiting to push', hint: 'Local edits are queued for the next push.' },
-	syncing: { label: 'Synchronizing', hint: 'Reconciling both sides.' },
-	pulling: { label: 'Pulling', hint: 'Bringing down changes from GitHub.' },
-	pushing: { label: 'Pushing', hint: 'Sending local changes to GitHub.' },
-	conflict: { label: 'Needs attention', hint: 'A file changed in both places.' },
-	error: { label: 'Stopped', hint: 'Synchronization hit a problem.' },
+	setup: { label: t('Not set up'), hint: t('No repository connected yet.') },
+	off: { label: t('Sync is off'), hint: t('Nothing is being sent or received.') },
+	synced: { label: t('Up to date'), hint: t('Everything here matches GitHub.') },
+	pending: { label: t('Waiting to push'), hint: t('Local edits are queued for the next push.') },
+	syncing: { label: t('Synchronizing'), hint: t('Reconciling both sides.') },
+	pulling: { label: t('Pulling'), hint: t('Bringing down changes from GitHub.') },
+	pushing: { label: t('Pushing'), hint: t('Sending local changes to GitHub.') },
+	conflict: { label: t('Needs attention'), hint: t('A file changed in both places.') },
+	error: { label: t('Stopped'), hint: t('Synchronization hit a problem.') },
 };
 
 const ACTIVITY_ICON: Record<ActivityKind, string> = {
@@ -50,16 +51,16 @@ const ACTIVITY_ICON: Record<ActivityKind, string> = {
 
 function shortAgo(at: number): string {
 	const seconds = Math.max(0, Math.round((Date.now() - at) / 1000));
-	if (seconds < 5) return 'just now';
-	if (seconds < 60) return `${seconds}s ago`;
+	if (seconds < 5) return t('just now');
+	if (seconds < 60) return t`${seconds}s ago`;
 
 	const minutes = Math.round(seconds / 60);
-	if (minutes < 60) return `${minutes}m ago`;
+	if (minutes < 60) return t`${minutes}m ago`;
 
 	const hours = Math.round(minutes / 60);
-	if (hours < 24) return `${hours}h ago`;
+	if (hours < 24) return t`${hours}h ago`;
 
-	return `${Math.round(hours / 24)}d ago`;
+	return t`${Math.round(hours / 24)}d ago`;
 }
 
 interface TimeNode {
@@ -108,7 +109,7 @@ export class SyncPanelView extends ItemView {
 
 	private tickTimes(): void {
 		for (const node of this.timeNodes) {
-			node.el.setText(node.at === null ? 'never' : shortAgo(node.at));
+			node.el.setText(node.at === null ? t('never') : shortAgo(node.at));
 		}
 	}
 
@@ -132,8 +133,8 @@ export class SyncPanelView extends ItemView {
 		// own competing with the one action that is ever urgent here.
 		const gear = heading.createEl('button', { cls: 'ghs-icon-button' });
 		setIcon(gear, 'settings');
-		gear.setAttribute('aria-label', 'Open UltiSync settings');
-		gear.setAttribute('title', 'Open UltiSync settings');
+		gear.setAttribute('aria-label', t('Open UltiSync settings'));
+		gear.setAttribute('title', t('Open UltiSync settings'));
 		gear.addEventListener('click', () => this.host.openSettings());
 		card.createDiv({ cls: 'ghs-status-detail', text: detail || copy.hint });
 
@@ -148,9 +149,9 @@ export class SyncPanelView extends ItemView {
 		const trackedCount = Object.keys(state.trackedFiles).length;
 
 		const facts = root.createDiv({ cls: 'ghs-card ghs-facts' });
-		this.timeFact(facts, 'Last pull', state.lastSuccessfulPull);
-		this.timeFact(facts, 'Last push', state.lastSuccessfulPush);
-		this.fact(facts, 'Files tracked', String(trackedCount));
+		this.timeFact(facts, t('Last pull'), state.lastSuccessfulPull);
+		this.timeFact(facts, t('Last push'), state.lastSuccessfulPush);
+		this.fact(facts, t('Files tracked'), String(trackedCount));
 
 		// A reset clears the synced commit before re-pulling, and a push can be
 		// mid-flight, so "not linked" is momentarily true while the plugin is
@@ -163,11 +164,11 @@ export class SyncPanelView extends ItemView {
 			const warn = root.createDiv({ cls: 'ghs-card ghs-warn ghs-setup' });
 			warn.setAttribute('role', 'button');
 			warn.setAttribute('tabindex', '0');
-			warn.setAttribute('aria-label', 'Set up UltiSync');
-			warn.setAttribute('title', 'Set up UltiSync');
+			warn.setAttribute('aria-label', t('Set up UltiSync'));
+			warn.setAttribute('title', t('Set up UltiSync'));
 			warn.createDiv({
 				cls: 'ghs-warn-text',
-				text: 'Not linked to GitHub yet. Click here to set up UltiSync.',
+				text: t('Not linked to GitHub yet. Click here to set up UltiSync.'),
 			});
 
 			const openSettings = (): void => this.host.openSettings();
@@ -184,17 +185,17 @@ export class SyncPanelView extends ItemView {
 			const warn = root.createDiv({ cls: 'ghs-card ghs-warn' });
 			warn.createDiv({
 				cls: 'ghs-warn-text',
-				text: `${conflictCount} file(s) changed in both places and need a decision.`,
+				text: t`${conflictCount} file(s) changed in both places and need a decision.`,
 			});
-			warn.createEl('button', { cls: 'mod-cta ghs-button', text: 'Review conflicts' })
+			warn.createEl('button', { cls: 'mod-cta ghs-button', text: t('Review conflicts') })
 				.addEventListener('click', () => this.host.openConflicts());
 		}
 
-		root.createEl('h4', { cls: 'ghs-heading', text: 'Recent activity' });
+		root.createEl('h4', { cls: 'ghs-heading', text: t('Recent activity') });
 
 		const activity = this.host.getActivity();
 		if (!activity.length) {
-			root.createDiv({ cls: 'ghs-empty', text: 'Nothing yet.' });
+			root.createDiv({ cls: 'ghs-empty', text: t('Nothing yet.') });
 			return;
 		}
 
@@ -225,7 +226,7 @@ export class SyncPanelView extends ItemView {
 				this.donutEl.style.setProperty('--ultisync-donut', String(countdownFraction(countdown)));
 				this.donutEl.setAttribute(
 					'aria-label',
-					`Pushing in ${Math.ceil(countdown.remaining / 1000)}s`,
+					t`Pushing in ${Math.ceil(countdown.remaining / 1000)}s`,
 				);
 			}
 		}
@@ -239,7 +240,7 @@ export class SyncPanelView extends ItemView {
 		const percent = progressPercent(progress);
 		this.progressFillEl.style.width = `${percent}%`;
 		this.progressTextEl.setText(
-			`${PHASE_VERB[progress.phase]} ${progress.done} of ${progress.total} file(s) — ${percent}%`,
+			t`${t(PHASE_VERB[progress.phase])} ${progress.done} of ${progress.total} file(s) — ${percent}%`,
 		);
 	}
 
@@ -259,7 +260,7 @@ export class SyncPanelView extends ItemView {
 		this.timeNodes.push({
 			el: row.createSpan({
 				cls: 'ghs-fact-value',
-				text: at === null ? 'never' : shortAgo(at),
+				text: at === null ? t('never') : shortAgo(at),
 			}),
 			at,
 		});

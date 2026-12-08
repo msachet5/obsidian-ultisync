@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Plugin, Workspace } from 'obsidian';
 import {
 	PHASE_VERB,
@@ -24,15 +25,15 @@ const ICONS: Record<SyncStatus, string> = {
 };
 
 const WORDS: Record<SyncStatus, string> = {
-	setup: 'UltiSync setup needed',
-	off: 'UltiSync off',
-	synced: 'Synced',
-	pending: 'Pending',
-	syncing: 'Syncing',
-	pulling: 'Pulling',
-	pushing: 'Pushing',
-	conflict: 'Conflict',
-	error: 'UltiSync not working',
+	setup: t('UltiSync setup needed'),
+	off: t('UltiSync off'),
+	synced: t('Synced'),
+	pending: t('Pending'),
+	syncing: t('Syncing'),
+	pulling: t('Pulling'),
+	pushing: t('Pushing'),
+	conflict: t('Conflict'),
+	error: t('UltiSync not working'),
 };
 
 export class StatusBarController {
@@ -51,7 +52,7 @@ export class StatusBarController {
 	) {
 		this.item = plugin.addStatusBarItem();
 		this.item.addClass('ultisync-status');
-		this.item.setAttribute('aria-label', 'UltiSync status');
+		this.item.setAttribute('aria-label', t('UltiSync status'));
 		this.item.addEventListener('click', onClick);
 
 		// Deliberately not seeded with a status here. Claiming "Synced" before
@@ -84,7 +85,7 @@ export class StatusBarController {
 			donut.style.setProperty('--ultisync-donut', String(countdownFraction(this.countdown)));
 			donut.setAttribute(
 				'aria-label',
-				`Pushing in ${Math.ceil(this.countdown.remaining / 1000)}s`,
+				t`Pushing in ${Math.ceil(this.countdown.remaining / 1000)}s`,
 			);
 		}
 
@@ -105,10 +106,10 @@ export class StatusBarController {
 	private title(): string {
 		if (this.progress) {
 			const { done, total, phase } = this.progress;
-			return `${PHASE_VERB[phase]} ${done} of ${total} file(s) — ${progressPercent(this.progress)}%`;
+			return t`${t(PHASE_VERB[phase])} ${done} of ${total} file(s) — ${progressPercent(this.progress)}%`;
 		}
 		if (this.countdown) {
-			return `Pushing in ${Math.ceil(this.countdown.remaining / 1000)}s. Editing restarts the wait.`;
+			return t`Pushing in ${Math.ceil(this.countdown.remaining / 1000)}s. Editing restarts the wait.`;
 		}
 		return this.detail ?? WORDS[this.status];
 	}

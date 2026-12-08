@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { App, Modal, Setting } from 'obsidian';
 import { SetupCheckResult } from '../sync/SetupCheck';
 import {
@@ -22,7 +23,9 @@ export interface SetupModalOptions {
 }
 
 function count(n: number, noun = 'file'): string {
-	return `${n} ${noun}${n === 1 ? '' : 's'}`;
+	return noun === 'differing file'
+		? (n === 1 ? t`${n} differing file` : t`${n} differing files`)
+		: (n === 1 ? t`${n} file` : t`${n} files`);
 }
 
 /**
@@ -70,7 +73,7 @@ export class SetupCheckModal extends Modal {
 			button.setButtonText(this.options.primaryLabel).onClick(() => this.submit());
 		});
 		buttons.addButton((button) =>
-			button.setButtonText('Cancel').onClick(() => this.decide('cancel')),
+			button.setButtonText(t('Cancel')).onClick(() => this.decide('cancel')),
 		);
 		this.refreshPrimary();
 
@@ -87,17 +90,17 @@ export class SetupCheckModal extends Modal {
 	private title(): string {
 		switch (this.result.relation) {
 			case 'up-to-date':
-				return 'This vault is up to date';
+				return t('This vault is up to date');
 			case 'remote-empty':
-				return 'The repository is empty';
+				return t('The repository is empty');
 			case 'remote-ahead':
-				return 'GitHub has files this vault does not';
+				return t('GitHub has files this vault does not');
 			case 'local-ahead':
-				return 'This vault has files GitHub does not';
+				return t('This vault has files GitHub does not');
 			case 'both-ahead':
-				return 'Both sides have files the other does not';
+				return t('Both sides have files the other does not');
 			case 'diverged':
-				return 'Some files differ on both sides';
+				return t('Some files differ on both sides');
 		}
 	}
 
@@ -105,17 +108,17 @@ export class SetupCheckModal extends Modal {
 		const { relation, localOnly, remoteOnly, conflicting } = this.result;
 		switch (relation) {
 			case 'up-to-date':
-				return 'Everything here already matches GitHub. Nothing will be moved.';
+				return t('Everything here already matches GitHub. Nothing will be moved.');
 			case 'remote-empty':
-				return `Nothing is on GitHub yet, so this vault's ${count(localOnly.length)} will be uploaded as the starting point.`;
+				return t`Nothing is on GitHub yet, so this vault's ${count(localOnly.length)} will be uploaded as the starting point.`;
 			case 'remote-ahead':
-				return `GitHub has ${count(remoteOnly.length)} this vault does not, and nothing here conflicts with them.`;
+				return t`GitHub has ${count(remoteOnly.length)} this vault does not, and nothing here conflicts with them.`;
 			case 'local-ahead':
-				return `This vault has ${count(localOnly.length)} GitHub does not, and nothing on GitHub conflicts with them.`;
+				return t`This vault has ${count(localOnly.length)} GitHub does not, and nothing on GitHub conflicts with them.`;
 			case 'both-ahead':
-				return `This vault has ${count(localOnly.length)} GitHub does not, and GitHub has ${count(remoteOnly.length)} this vault does not. No file differs on both sides.`;
+				return t`This vault has ${count(localOnly.length)} GitHub does not, and GitHub has ${count(remoteOnly.length)} this vault does not. No file differs on both sides.`;
 			case 'diverged':
-				return `${count(conflicting.length)} exist in both places with different contents. There is no shared history to merge them from, so one side has to win for those files. The versions that lose are moved to the vault's trash, or replaced on GitHub.`;
+				return t`${count(conflicting.length)} exist in both places with different contents. There is no shared history to merge them from, so one side has to win for those files. The versions that lose are moved to the vault's trash, or replaced on GitHub.`;
 		}
 	}
 
@@ -125,30 +128,30 @@ export class SetupCheckModal extends Modal {
 		const group = this.contentEl.createDiv({ cls: 'ultisync-choice' });
 		group.createDiv({
 			cls: 'ultisync-choice-title',
-			text: `Which version wins for the ${count(n, 'differing file')}?`,
+			text: t`Which version wins for the ${count(n, 'differing file')}?`,
 		});
-		this.radio(group, 'winner', 'local', 'This vault', `GitHub's ${count(n)} are replaced with the versions here.`);
-		this.radio(group, 'winner', 'remote', 'GitHub', `The ${count(n)} here are trashed and downloaded again from GitHub.`);
+		this.radio(group, 'winner', 'local', t('This vault'), t`GitHub's ${count(n)} are replaced with the versions here.`);
+		this.radio(group, 'winner', 'remote', 'GitHub', t`The ${count(n)} here are trashed and downloaded again from GitHub.`);
 	}
 
 	/** What happens to files only one side has. Defaults to keeping them. */
 	private renderExtrasChoice(): void {
 		const { localOnly, remoteOnly } = this.result;
 		const group = this.contentEl.createDiv({ cls: 'ultisync-choice' });
-		group.createDiv({ cls: 'ultisync-choice-title', text: 'Files only one side has' });
+		group.createDiv({ cls: 'ultisync-choice-title', text: t('Files only one side has') });
 
 		const both: string[] = [];
-		if (remoteOnly.length) both.push(`download ${count(remoteOnly.length)} from GitHub`);
-		if (localOnly.length) both.push(`upload ${count(localOnly.length)} from this vault`);
-		this.radio(group, 'extras', 'keep', 'Keep both', `${both.join(' and ')}. Nothing is lost.`, true);
+		if (remoteOnly.length) both.push(t`download ${count(remoteOnly.length)} from GitHub`);
+		if (localOnly.length) both.push(t`upload ${count(localOnly.length)} from this vault`);
+		this.radio(group, 'extras', 'keep', t('Keep both'), t`${both.join(t(' and '))}. Nothing is lost.`, true);
 
 		if (remoteOnly.length) {
 			this.radio(
 				group,
 				'extras',
 				'local-only',
-				'Use only this vault',
-				`Delete the ${count(remoteOnly.length)} that only GitHub has from GitHub.`,
+				t('Use only this vault'),
+				t`Delete the ${count(remoteOnly.length)} that only GitHub has from GitHub.`,
 			);
 		}
 		if (localOnly.length) {
@@ -156,8 +159,8 @@ export class SetupCheckModal extends Modal {
 				group,
 				'extras',
 				'remote-only',
-				'Use only GitHub',
-				`Move the ${count(localOnly.length)} that only this vault has to the trash.`,
+				t('Use only GitHub'),
+				t`Move the ${count(localOnly.length)} that only this vault has to the trash.`,
 			);
 		}
 	}
@@ -220,26 +223,26 @@ export class SetupCheckModal extends Modal {
 		const body: string[] = [];
 		const list: string[] = [];
 		if (plan.deleteRemote.length) {
-			body.push(`${count(plan.deleteRemote.length)} will be deleted from GitHub.`);
+			body.push(t`${count(plan.deleteRemote.length)} will be deleted from GitHub.`);
 			list.push(...plan.deleteRemote.map((path) => `GitHub: ${path}`));
 		}
 		if (plan.trashLocal.length) {
-			body.push(`${count(plan.trashLocal.length)} in this vault will be moved to the trash.`);
+			body.push(t`${count(plan.trashLocal.length)} in this vault will be moved to the trash.`);
 			list.push(...plan.trashLocal.map((path) => `Vault: ${path}`));
 		}
 		if (plan.overwriteLocal.length) {
 			body.push(
-				`${count(plan.overwriteLocal.length)} in this vault will be replaced with GitHub's version. The current copies are trashed first.`,
+				t`${count(plan.overwriteLocal.length)} in this vault will be replaced with GitHub's version. The current copies are trashed first.`,
 			);
 			list.push(...plan.overwriteLocal.map((path) => `Replace: ${path}`));
 		}
 		body.push(
-			"Trashed files follow Obsidian's own setting for deleted files under Files and links. A file deleted from GitHub stays in the repository's history.",
+			t("Trashed files follow Obsidian's own setting for deleted files under Files and links. A file deleted from GitHub stays in the repository's history."),
 		);
 
 		new ConfirmModal(
 			this.app,
-			{ title: 'Confirm what will be lost', body, list, confirmLabel: 'Proceed' },
+			{ title: t('Confirm what will be lost'), body, list, confirmLabel: t('Proceed') },
 			(confirmed) => {
 				if (confirmed) this.decide(decision);
 			},
@@ -249,9 +252,9 @@ export class SetupCheckModal extends Modal {
 	/** Shows what is actually different, capped so a big difference stays readable. */
 	private renderFileLists(): void {
 		const groups: [string, string[]][] = [
-			['Differ on both sides', this.result.conflicting],
-			['Only on GitHub', this.result.remoteOnly],
-			['Only in this vault', this.result.localOnly],
+			[t('Differ on both sides'), this.result.conflicting],
+			[t('Only on GitHub'), this.result.remoteOnly],
+			[t('Only in this vault'), this.result.localOnly],
 		];
 
 		for (const [label, paths] of groups) {
@@ -263,7 +266,7 @@ export class SetupCheckModal extends Modal {
 				list.createEl('li', { text: path });
 			}
 			if (paths.length > 50) {
-				list.createEl('li', { text: `...and ${paths.length - 50} more` });
+				list.createEl('li', { text: t`...and ${paths.length - 50} more` });
 			}
 		}
 	}
