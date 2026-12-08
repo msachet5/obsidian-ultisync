@@ -122,7 +122,7 @@ function listForPrompt(paths: string[], shown = 12): string {
 		.slice(0, shown)
 		.map((path) => `  • ${path}`)
 		.join('\n');
-	return paths.length > shown ? `${list}\n  ...and ${paths.length - shown} more` : list;
+	return paths.length > shown ? t`${list}\n  ...and ${paths.length - shown} more` : list;
 }
 
 export class SyncManager {

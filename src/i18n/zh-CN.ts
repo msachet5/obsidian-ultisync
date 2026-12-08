@@ -305,5 +305,6 @@ export const zhCN: Readonly<Record<string, string>> = {
 	"{0} only on GitHub, {1} only here, {2} differing": "仅 GitHub 存在 {0} 个，仅本地存在 {1} 个，内容不同 {2} 个",
 	"UltiSync: {0}{1}": "UltiSync：{0}{1}",
 	" Conflicts: {0}.": " 冲突：{0} 个。",
-	"UltiSync: this vault and repository share {0} of files. ": "UltiSync：本地与仓库共有 {0} 的同路径文件。"
+	"UltiSync: this vault and repository share {0} of files. ": "UltiSync：本地与仓库共有 {0} 的同路径文件。",
+	"{0}\n  ...and {1} more": "{0}\n  …以及另外 {1} 项"
 };

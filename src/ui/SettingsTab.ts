@@ -785,7 +785,7 @@ export class SettingsTab extends PluginSettingTab {
 						this.actionButtons.push = button;
 						button
 							.setDestructive()
-							.setButtonText(ACTION_LABEL.push.idle)
+							.setButtonText(t(ACTION_LABEL.push.idle))
 							.onClick(() => {
 								void this.runAction('push', () => this.host.pushNow());
 							});
@@ -802,7 +802,7 @@ export class SettingsTab extends PluginSettingTab {
 						this.actionButtons.reset = button;
 						button
 							.setDestructive()
-							.setButtonText(ACTION_LABEL.reset.idle)
+							.setButtonText(t(ACTION_LABEL.reset.idle))
 							.onClick(() => {
 								void this.runAction('reset', () => this.host.resetSyncState());
 							});
